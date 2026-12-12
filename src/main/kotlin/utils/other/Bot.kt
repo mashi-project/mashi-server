@@ -12,7 +12,6 @@ import dev.kord.gateway.PrivilegedIntent
 import io.ktor.server.application.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.minutes
@@ -26,7 +25,7 @@ fun Application.bot() {
         val bot = MashiBot.initialize(kord)
         bot.setup()
 
-       // launch { launchEventService() }
+        // launch { launchEventService() }
 
         kord.login {
             intents = Intents {
@@ -35,7 +34,6 @@ fun Application.bot() {
                 +Intent.GuildMessageReactions
             }
         }
-
     }
 }
 

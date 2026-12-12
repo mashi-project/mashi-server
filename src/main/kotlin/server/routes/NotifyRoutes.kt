@@ -18,6 +18,10 @@ fun Application.notifyRoutes() {
         post("/api/mashi/approval_notify") {
             handleNotify(call, isRelease = false)
         }
+
+        post("/api/mashi/notify") {
+            handleNotify(call, isRelease = false)
+        }
     }
 }
 
