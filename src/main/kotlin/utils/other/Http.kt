@@ -8,6 +8,7 @@ fun Application.configureHttp() {
     install(CORS) {
         allowMethod(HttpMethod.Get)
         allowMethod(HttpMethod.Post)
+        allowMethod(HttpMethod.Options)
 
         allowHeaders { true }
         allowCredentials = true
@@ -19,6 +20,7 @@ fun Application.configureHttp() {
         allowHost("mash-it.io", schemes = prodSchemes)
         allowHost("www.mash-it.io", schemes = prodSchemes)
         allowHost("avatar-artists-guild-dev.web.app", schemes = prodSchemes)
+        allowHost("www.avatar-artists-guild-dev.web.app", schemes = prodSchemes)
 
         val devSchemes = listOf("http")
         allowHost("localhost:3000", schemes = devSchemes)
