@@ -19,11 +19,7 @@ fun Application.notifyRoutes() {
             handleNotify(call, isRelease = false)
         }
 
-        post("/api/mashi/notify") {
-            handleNotify(call, isRelease = false)
-        }
-
-        options("/api/mashi/notify") {
+        options("/api/mashi/approval_notify") {
             handleNotify(call, isRelease = false)
         }
     }
