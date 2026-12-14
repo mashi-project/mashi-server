@@ -1,13 +1,13 @@
 ﻿package com.mashiverse.services
 
-import com.mashiverse.data.models.Asset
-import com.mashiverse.data.models.Colors
-import com.mashiverse.data.models.Mashup
+import com.mashiverse.data.models.mashup.Asset
+import com.mashiverse.data.models.mashup.Colors
+import com.mashiverse.data.models.mashup.Mashup
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.data.remote.dto.NotifyDto
 import com.mashiverse.data.repos.ImageRepo
 import com.mashiverse.utils.helpers.isImageAnimated
-import data.models.DownloadType
+import com.mashiverse.data.models.types.DownloadType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll

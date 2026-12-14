@@ -7,6 +7,7 @@ import io.ktor.serialization.kotlinx.json.*
 import kotlinx.serialization.json.Json
 
 object KtorClient {
+
     val jsonDecoder = Json {
         ignoreUnknownKeys = true
         prettyPrint = true

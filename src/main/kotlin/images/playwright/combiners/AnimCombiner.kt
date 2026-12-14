@@ -1,9 +1,9 @@
 ﻿package com.mashiverse.images.playwright.combiners
 
 import com.google.gson.JsonObject
-import com.mashiverse.configs.PLAYBACK_FPS
-import com.mashiverse.data.db.daos.HistoryDao
-import com.mashiverse.data.models.GifRes
+import com.mashiverse.utils.configs.PLAYBACK_FPS
+import com.mashiverse.app.db.daos.HistoryDao
+import com.mashiverse.data.models.img.ImageRes
 import com.mashiverse.images.playwright.PlaywrightPool
 import com.mashiverse.images.playwright.combiners.AnimCombiner.Companion.MIN_DURATION_SEC
 import com.mashiverse.utils.helpers.executeCmd
@@ -26,17 +26,15 @@ import kotlin.math.roundToInt
 class AnimCombiner : KoinComponent {
 
     companion object {
-        private const val GIFSICLE_LOSSY = 80
-        private const val GIFSICLE_OPTIMIZE_LEVEL = "-O3"
+
 
         // Background color used in prepareHtml (#FF00FF) and keyed out to transparent in ffmpeg.
-        const val KEY_HEX = "111214"
-        const val KEY_SIMILARITY = "0.0001"
+
 
         private const val ORIGIN = "http://localhost"
 
         // GIFs are at least this long; if the longest animated layer is longer, its length is used.
-        private const val MIN_DURATION_SEC = 5.0
+        private
 
         // Each worker occupies one PlaywrightPool slot (POOL_SIZE = 9), and the pool is shared with
         // CompositeCombiner. Capping at 6 leaves room for other requests so a single GIF can't
@@ -146,13 +144,13 @@ class AnimCombiner : KoinComponent {
     suspend fun generateAnim(
         traits: List<Pair<String, ByteArray>>,
         wallet: String? = null,
-        gifRes: GifRes = GifRes.SMALL
+        imageRes: ImageRes = ImageRes.SMALL
     ): ByteArray {
         require(traits.isNotEmpty()) { "No layers to render" }
 
-        val width = gifRes.args["IMAGE_WIDTH"]!!
-        val height = gifRes.args["IMAGE_HEIGHT"]!!
-        val args = gifRes.args
+        val width = imageRes.args["IMAGE_WIDTH"]!!
+        val height = imageRes.args["IMAGE_HEIGHT"]!!
+        val args = imageRes.args
 
         val html = prepareHtml(
             urls = traits.indices.map { "$ORIGIN/img/$it" },

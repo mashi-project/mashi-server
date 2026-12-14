@@ -1,6 +1,6 @@
 ﻿package com.mashiverse.images.helpers
 
-import com.mashiverse.data.models.ImageType
+import com.mashiverse.data.models.types.ImageType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Files

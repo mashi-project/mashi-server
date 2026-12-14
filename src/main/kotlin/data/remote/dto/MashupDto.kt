@@ -1,7 +1,7 @@
 ﻿package data.remote.dto
 
-import com.mashiverse.data.models.Asset
-import com.mashiverse.data.models.Colors
+import com.mashiverse.data.models.mashup.Asset
+import com.mashiverse.data.models.mashup.Colors
 import kotlinx.serialization.Serializable
 
 @Serializable

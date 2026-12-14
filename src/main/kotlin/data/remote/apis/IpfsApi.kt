@@ -1,5 +1,6 @@
 ﻿package com.mashiverse.data.remote.apis
 
+import com.mashiverse.utils.helpers.formatUrl
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
@@ -8,18 +9,13 @@ import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import kotlin.time.Duration.Companion.milliseconds
 
-class IpfsApi : KoinComponent {
-    private val client by inject<HttpClient>()
+class IpfsApi(val client: HttpClient) {
 
     suspend fun getImageSrc(imageUrl: String, maxRetries: Int = 5): ByteArray? {
 
         for (attempt in 0 until maxRetries) {
             try {
-                val response =
-                    client.get(
-                        imageUrl.replace("ipfs://", "https://round-peach-hippopotamus.myfilebase.com/ipfs/")
-                            .replace("https://ipfs.io/", "https://round-peach-hippopotamus.myfilebase.com/")
-                    )
+                val response = client.get(imageUrl.formatUrl())
 
                 if (response.status == HttpStatusCode.OK) {
                     val bytes = response.bodyAsBytes()

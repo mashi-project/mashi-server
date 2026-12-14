@@ -1,13 +1,19 @@
 ﻿package com.mashiverse.data.repos
 
-import com.mashiverse.configs.LAYER_ORDER
-import com.mashiverse.data.db.daos.ImageDao
+import com.mashiverse.utils.configs.LAYER_ORDER
+import com.mashiverse.app.db.daos.ImageDao
 import com.mashiverse.data.models.*
+import com.mashiverse.data.models.img.ImageDetails
+import com.mashiverse.data.models.img.ImageRes
+import com.mashiverse.data.models.mashup.Asset
+import com.mashiverse.data.models.mashup.Colors
+import com.mashiverse.data.models.mashup.Mashup
+import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.images.helpers.*
 import com.mashiverse.images.playwright.combiners.AnimCombiner
 import com.mashiverse.images.playwright.combiners.CompositeCombiner
-import data.models.DownloadType
+import com.mashiverse.data.models.types.DownloadType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -86,7 +92,7 @@ class ImageRepo : KoinComponent {
         mashup: Mashup,
         downloadType: DownloadType = DownloadType.PNG,
         wallet: String? = null,
-        gifRes: GifRes = GifRes.NORMAL
+        imageRes: ImageRes = ImageRes.NORMAL
     ): Pair<ByteArray, Long>? = withContext(Dispatchers.IO) {
         val assets = mashup.traits
         val colors = mashup.colors
@@ -115,7 +121,7 @@ class ImageRepo : KoinComponent {
         }
 
         // 2. GIF: the combiner takes the raw layers, manages its own temp files and returns the bytes.
-        val bytes = animCombiner.generateAnim(traitsWithMime, wallet = wallet, gifRes = gifRes)
+        val bytes = animCombiner.generateAnim(traitsWithMime, wallet = wallet, imageRes = imageRes)
         Pair(bytes, bytes.size.toLong())
     }
 
@@ -126,6 +132,6 @@ class ImageRepo : KoinComponent {
         mashup: Mashup,
         downloadType: DownloadType = DownloadType.PNG,
     ): ByteArray? {
-        return getImageData(mashup, downloadType, gifRes = GifRes.XS)?.first
+        return getImageData(mashup, downloadType, imageRes = ImageRes.XS)?.first
     }
 }

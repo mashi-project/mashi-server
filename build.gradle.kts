@@ -35,9 +35,6 @@ buildConfig {
 
     val discordToken = cleanProperties["DISCORD_TOKEN"] ?: ""
     val mashitKey = cleanProperties["MASHIT_API_KEY"] ?: ""
-
-    buildConfigField("String", "DISCORD_TOKEN", "\"$discordToken\"")
-    buildConfigField("String", "MASHIT_API_KEY", "\"$mashitKey\"")
 }
 
 dependencies {
@@ -49,7 +46,6 @@ dependencies {
     implementation(ktorLibs.server.httpRedirect)
     implementation(ktorLibs.client.logging)
     implementation(ktorLibs.server.netty)
-    implementation(libs.h2database.h2)
     implementation(ktorLibs.client.cio)
     implementation(libs.koin.ktor)
     implementation(libs.koin.loggerSlf4j)
@@ -58,6 +54,9 @@ dependencies {
 
     testImplementation(kotlin("test"))
     testImplementation(ktorLibs.server.testHost)
+
+    // Env
+    implementation("io.github.cdimascio:dotenv-kotlin:6.5.1")
 
     // Playwright
     implementation("com.microsoft.playwright:playwright:1.59.0")
@@ -77,11 +76,6 @@ dependencies {
     implementation("org.jetbrains.exposed:exposed-core:0.50.0")
     implementation("org.jetbrains.exposed:exposed-jdbc:0.50.0")
     implementation("com.zaxxer:HikariCP:5.1.0")
-    implementation("org.postgresql:postgresql:42.7.12")
+    implementation("org.postgresql:postgresql:42.7.15")
     testImplementation("io.ktor:ktor-server-test-host-jvm:3.5.0")
-
-    // ImageIO
-    implementation("com.twelvemonkeys.imageio:imageio-core:3.12.0")
-    implementation("com.twelvemonkeys.imageio:imageio-webp:3.12.0")
-    implementation("com.twelvemonkeys.imageio:imageio-metadata:3.12.0")
 }

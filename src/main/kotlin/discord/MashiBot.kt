@@ -1,20 +1,19 @@
 ﻿package com.mashiverse.discord
 
+import com.mashiverse.app.db.daos.UserDao
 import com.mashiverse.configs.*
-import com.mashiverse.data.db.daos.EventDao
-import com.mashiverse.data.db.daos.UserDao
-import com.mashiverse.data.models.GifRes
+import com.mashiverse.data.models.img.ImageRes
+import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.data.remote.dto.NotifyDto
-import com.mashiverse.discord.modules.GHOST
-import com.mashiverse.discord.modules.MAX_UPLOAD_BYTES
-import com.mashiverse.discord.modules.MashupModule
-import com.mashiverse.discord.modules.RebootModule
-import com.mashiverse.discord.modules.WalletModule
-import com.mashiverse.discord.modules.getNotifyEmbed
-import com.mashiverse.discord.modules.registerReactionTracking
+import com.mashiverse.discord.modules.*
 import com.mashiverse.services.AnimService
-import data.models.DownloadType
+import com.mashiverse.utils.config.constants.TEST_CHANNEL_ID
+import com.mashiverse.utils.configs.APPROVALS_CHANNEL_ID
+import com.mashiverse.utils.configs.APPROVALS_ROLE_ID
+import com.mashiverse.utils.configs.MASHUPS_CHANNEL_ID
+import com.mashiverse.utils.configs.RELEASES_CHANNEL_ID
+import com.mashiverse.utils.configs.RELEASES_ROLE_ID
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
@@ -22,6 +21,9 @@ import dev.kord.core.behavior.channel.createMessage
 import dev.kord.core.entity.Message
 import dev.kord.core.entity.ReactionEmoji
 import dev.kord.core.entity.channel.TextChannel
+import dev.kord.gateway.Intent
+import dev.kord.gateway.Intents
+import dev.kord.gateway.PrivilegedIntent
 import dev.kord.rest.builder.message.allowedMentions
 import dev.kord.rest.builder.message.embed
 import dev.kord.rest.request.KtorRequestException
@@ -32,41 +34,27 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
-import java.util.Base64
 import kotlin.random.Random
 
-class MashiBot private constructor(val kord: Kord) : KoinComponent {
-    private val animService by inject<AnimService>()
-    private val ipfsApi by inject<IpfsApi>()
-    private val userDao by inject<UserDao>()
-    private val imageService by inject<ImageService>()
-
-    private val eventDao by inject<EventDao>()
-
-    companion object {
-        @Volatile
-        private var INSTANCE: MashiBot? = null
-
-        fun initialize(kord: Kord): MashiBot {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: MashiBot(kord).also { INSTANCE = it }
+@OptIn(PrivilegedIntent::class)
+class MashiBot(
+    private val kord: Kord,
+    private val scope: CoroutineScope,
+    private val ipfsApi: IpfsApi,
+    private val userDao: UserDao,
+    private val animService: AnimService,
+    private val imageService: ImageService,
+) {
+    fun start(){
+        scope.launch {
+            kord.login {
+                intents = Intents {
+                    +Intent.Guilds
+                    +Intent.GuildMembers
+                    +Intent.GuildMessageReactions
+                }
             }
         }
-
-        fun getInstance(): MashiBot {
-            return INSTANCE ?: throw IllegalStateException(
-                "MashiBot has not been initialized. Call initialize(kord) first."
-            )
-        }
-    }
-
-    fun setup() {
-        MashupModule(kord)
-        WalletModule(kord)
-        RebootModule(kord)
-        registerReactionTracking(kord, eventDao)
     }
 
     /** Converts ipfs://CID/path into a public gateway URL. */
@@ -86,7 +74,7 @@ class MashiBot private constructor(val kord: Kord) : KoinComponent {
         }
     }
 
-    suspend fun notify(data: NotifyDto, isRelease: Boolean = true) {
+    fun notify(data: NotifyDto, isRelease: Boolean = true) = scope.launch {
         try {
             val channelId = Snowflake(if (isRelease) RELEASES_CHANNEL_ID else APPROVALS_CHANNEL_ID)
             val channel = kord.getChannelOf<TextChannel>(channelId) ?: run {
@@ -167,7 +155,7 @@ class MashiBot private constructor(val kord: Kord) : KoinComponent {
         }
     }
 
-    suspend fun sendMashup(data: Pair<ByteArray, Long>?, downloadType: DownloadType, wallet: String) {
+    fun sendMashup(data: Pair<ByteArray, Long>?, downloadType: DownloadType, wallet: String) = scope.launch {
         try {
             val channelId = Snowflake(MASHUPS_CHANNEL_ID)
             val channel = kord.getChannelOf<TextChannel>(channelId) ?: return
@@ -195,9 +183,9 @@ class MashiBot private constructor(val kord: Kord) : KoinComponent {
 
             // Best quality first. PNGs have no GIF resolution, so only one attempt.
             val resolutions = if (downloadType == DownloadType.PNG) {
-                listOf(GifRes.NORMAL)
+                listOf(ImageRes.NORMAL)
             } else {
-                listOf(GifRes.NORMAL, GifRes.SMALL, GifRes.XS)
+                listOf(ImageRes.NORMAL, ImageRes.SMALL, ImageRes.XS)
             }
 
             var message: Message? = null
@@ -210,7 +198,7 @@ class MashiBot private constructor(val kord: Kord) : KoinComponent {
                     ?: imageService.requestCompositeData(
                         wallet = wallet,
                         downloadType = downloadType,
-                        gifRes = res
+                        imageRes = res
                     )
                     ?: throw IllegalStateException("Failed to generate $res composite image data")
 
@@ -242,40 +230,6 @@ class MashiBot private constructor(val kord: Kord) : KoinComponent {
         } catch (e: Exception) {
             println("sendMashup failed for $wallet: ${e::class.simpleName}: ${e.message}")
             reportToTestChannel("Mashup: ${e::class.simpleName}: ${e.message} for wallet $wallet")
-        }
-    }
-
-    suspend fun sendEventEmbed(index: Int): Message? {
-        return try {
-            val randomChannelId = CHANNELS.random()
-            val channel = kord.getChannelOf<TextChannel>(Snowflake(randomChannelId)) ?: return null
-
-            val mashi: ByteArray by lazy {
-                Base64.getDecoder().decode(base64)
-            }
-            val fileName = "image.png"
-
-            val message = channel.createMessage {
-                addFile(
-                    name = fileName,
-                    contentProvider = ChannelProvider(size = mashi.size.toLong()) {
-                        ByteReadChannel(mashi)
-                    }
-                )
-                embed {
-                    this.title = "#$index: Spider-Boo event"
-                    color = Color(Random.nextInt(0xFFFFFF))
-                    image = "attachment://$fileName"
-                }
-            }
-
-            message.addReaction(GHOST)
-            message
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            println("sendGhostEmbed failed: ${e::class.simpleName}: ${e.message}")
-            null
         }
     }
 }

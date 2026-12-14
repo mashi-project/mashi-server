@@ -1,8 +1,8 @@
 ﻿package com.mashiverse.images.playwright.combiners
 
-import com.mashiverse.configs.PNG_HEIGHT
-import com.mashiverse.configs.PNG_WIDTH
-import com.mashiverse.data.db.daos.HistoryDao
+import com.mashiverse.utils.configs.PNG_HEIGHT
+import com.mashiverse.utils.configs.PNG_WIDTH
+import com.mashiverse.app.db.daos.HistoryDao
 import com.mashiverse.images.playwright.PlaywrightPool
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page

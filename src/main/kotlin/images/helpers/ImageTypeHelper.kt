@@ -1,6 +1,6 @@
 ﻿package com.mashiverse.images.helpers
 
-import com.mashiverse.data.models.ImageType
+import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.utils.helpers.indexOfSequence
 
 fun getMime(imageType: ImageType): String {

@@ -1,11 +1,11 @@
 ﻿package images.services
 
-import com.mashiverse.configs.imageSemaphore
-import com.mashiverse.data.models.GifRes
-import com.mashiverse.data.models.Mashup
+import com.mashiverse.utils.configs.imageSemaphore
+import com.mashiverse.data.models.img.ImageRes
+import com.mashiverse.data.models.mashup.Mashup
 import com.mashiverse.data.remote.apis.MashitApi
 import com.mashiverse.data.repos.ImageRepo
-import data.models.DownloadType
+import com.mashiverse.data.models.types.DownloadType
 import data.models.mappers.toMashup
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.withPermit
@@ -23,7 +23,7 @@ class ImageService : KoinComponent {
     suspend fun requestCompositeData(
         wallet: String? = null,
         mashup: Mashup? = null,
-        gifRes: GifRes = GifRes.NORMAL,
+        imageRes: ImageRes = ImageRes.NORMAL,
         downloadType: DownloadType,
     ): Pair<ByteArray, Long>? {
         return withContext(Dispatchers.IO) {
@@ -39,7 +39,7 @@ class ImageService : KoinComponent {
                         mashup = input,
                         downloadType = downloadType,
                         wallet = wallet,
-                        gifRes = gifRes,
+                        imageRes = imageRes,
                     )
                 }
             } catch (e: Exception) {

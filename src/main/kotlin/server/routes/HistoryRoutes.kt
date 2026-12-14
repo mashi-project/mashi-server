@@ -1,7 +1,7 @@
 package com.mashiverse.server.routes
 
-import com.mashiverse.data.db.daos.HistoryDao
-import com.mashiverse.data.models.ImageType
+import com.mashiverse.app.db.daos.HistoryDao
+import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.images.helpers.getImageType
 import io.ktor.http.*
 import io.ktor.server.application.*

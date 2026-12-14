@@ -1,12 +1,7 @@
 ﻿package com.mashiverse.utils.helpers
 
+import io.github.cdimascio.dotenv.dotenv
 import java.io.IOException
-import java.nio.charset.StandardCharsets
-import java.nio.file.Files
-import java.nio.file.Path
-import kotlin.io.path.exists
-import kotlin.io.path.readBytes
-import kotlin.io.path.writeBytes
 
 fun executeCmd(vararg command: String) {
     try {
@@ -20,40 +15,9 @@ fun executeCmd(vararg command: String) {
     }
 }
 
-fun readImageFiles(folderPath: Path): List<String> {
-    val dir = folderPath.toFile()
-
-    if (!dir.exists() || !dir.isDirectory) {
-        System.err.println("Error: Provided path is not a valid directory.")
-        return emptyList()
-    }
-
-    try {
-        val numericFiles = dir.listFiles()?.filter { file -> file.isFile && file.name.matches(Regex("^\\d+\$")) }
-            ?.sortedBy { file -> file.name.toInt() } ?: return emptyList()
-
-        return numericFiles.map { file ->
-            val bytes = file.readBytes()
-            String(bytes, StandardCharsets.UTF_8)
-        }
-    } catch (e: Exception) {
-        System.err.println("Error reading files: ${e.message}")
-        return emptyList()
-    }
-}
-
-fun readFile(filePath: Path): ByteArray {
-    return filePath.readBytes()
-}
-
-fun writeFile(filePath: Path, content: ByteArray) {
-    filePath.writeBytes(content)
-}
-
-fun rmDir(dirPath: Path) {
-    if (dirPath.exists()) {
-        dirPath.toFile().walkBottomUp().forEach { file ->
-            Files.deleteIfExists(file.toPath())
-        }
-    }
+fun getEnv(key: String, default: String? = null): String {
+    return System.getenv(key)
+        ?: dotenv()[key]
+        ?: default
+        ?: error("Missing environment variable: $key")
 }

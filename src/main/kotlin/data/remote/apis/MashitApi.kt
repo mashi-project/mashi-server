@@ -1,33 +1,25 @@
 ﻿package com.mashiverse.data.remote.apis
 
-import com.mashiverse.configs.MASHIT_BASE_URL
 import com.mashiverse.data.remote.KtorClient
+import com.mashiverse.utils.config.constants.MASHIT_BASE_URL
 import data.remote.dto.MashupDto
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
-class MashitApi : KoinComponent {
-    private val client by inject<HttpClient>()
+class MashitApi(val client: HttpClient) {
 
     suspend fun getMashup(wallet: String): MashupDto? {
         return try {
-            val response: HttpResponse = client.get("$MASHIT_BASE_URL/api/mashers/latest") {
-                parameter("wallet", wallet)
-            }
+            val response: HttpResponse = client
+                .get("$MASHIT_BASE_URL/api/mashers/latest") {
+                    parameter("wallet", wallet)
+                }
 
-            // Read as raw text first if you need to inspect conditional string messages
             val responseText = response.bodyAsText()
-
-            if (responseText.contains("No mashups found")) {
-                return null
+            if (responseText.contains("No mashups found")) null else {
+                KtorClient.jsonDecoder.decodeFromString<MashupDto>(responseText)
             }
-
-            // Explicitly parse the verified JSON string into the DTO
-            KtorClient.jsonDecoder.decodeFromString<MashupDto>(responseText)
-
         } catch (e: Exception) {
             println("Error fetching mashup for wallet $wallet: ${e.localizedMessage}")
             null
