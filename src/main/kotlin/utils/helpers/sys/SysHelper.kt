@@ -1,4 +1,4 @@
-﻿package com.mashiverse.utils.helpers
+﻿package com.mashiverse.utils.helpers.sys
 
 import io.github.cdimascio.dotenv.dotenv
 import java.io.IOException

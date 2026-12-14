@@ -1,4 +1,4 @@
-﻿package com.mashiverse.utils.helpers
+﻿package com.mashiverse.utils.helpers.image
 
 data class ImageAnimationResult(
     val isAnimated: Boolean,

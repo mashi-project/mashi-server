@@ -1,12 +1,12 @@
 ﻿package com.mashiverse.images.playwright.combiners
 
 import com.google.gson.JsonObject
-import com.mashiverse.utils.configs.PLAYBACK_FPS
 import com.mashiverse.app.db.daos.HistoryDao
+import com.mashiverse.data.models.img.ImageArgs
 import com.mashiverse.data.models.img.ImageRes
 import com.mashiverse.images.playwright.PlaywrightPool
-import com.mashiverse.images.playwright.combiners.AnimCombiner.Companion.MIN_DURATION_SEC
-import com.mashiverse.utils.helpers.executeCmd
+import com.mashiverse.utils.config.constants.*
+import com.mashiverse.utils.helpers.sys.executeCmd
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Route
@@ -26,11 +26,6 @@ import kotlin.math.roundToInt
 class AnimCombiner : KoinComponent {
 
     companion object {
-
-
-        // Background color used in prepareHtml (#FF00FF) and keyed out to transparent in ffmpeg.
-
-
         private const val ORIGIN = "http://localhost"
 
         // GIFs are at least this long; if the longest animated layer is longer, its length is used.
@@ -148,8 +143,8 @@ class AnimCombiner : KoinComponent {
     ): ByteArray {
         require(traits.isNotEmpty()) { "No layers to render" }
 
-        val width = imageRes.args["IMAGE_WIDTH"]!!
-        val height = imageRes.args["IMAGE_HEIGHT"]!!
+        val width = imageRes.args.width
+        val height = imageRes.args.height
         val args = imageRes.args
 
         val html = prepareHtml(
@@ -167,7 +162,7 @@ class AnimCombiner : KoinComponent {
             val framesDir = workDir.resolve("frames")
             withContext(Dispatchers.IO) { Files.createDirectories(framesDir) }
 
-            val fps = PLAYBACK_FPS.toDouble()
+            val fps = PLAYBACK_FPS
 
             val runs = captureFrames(
                 html = html,
@@ -215,7 +210,7 @@ class AnimCombiner : KoinComponent {
     private suspend fun captureFrames(
         html: String,
         traits: List<Pair<String, ByteArray>>,
-        args: Map<String, Int>,
+        args: ImageArgs,
         framesDir: Path,
         width: Int,
         height: Int,
@@ -364,10 +359,10 @@ class AnimCombiner : KoinComponent {
         }
         Files.writeString(listPath, list)
 
-        val keyColor = "0x$KEY_HEX"
+        val keyColor = "0x$BACK_KEY_HEX"
 
         // format=rgba BEFORE colorkey so keyed pixels get alpha = 0.
-        val baseFilter = "format=rgba,colorkey=$keyColor:$KEY_SIMILARITY:0.0"
+        val baseFilter = "format=rgba,colorkey=$keyColor:$BACK_KEY_SIMILARITY:0.0"
 
         val filterGraph = "[0:v]$baseFilter,split[stream][paletteSource];" +
                 "[paletteSource]palettegen=max_colors=256:stats_mode=full:reserve_transparent=1[palette];" +

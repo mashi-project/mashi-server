@@ -1,12 +1,10 @@
 ﻿package com.mashiverse.data.remote.apis
 
-import com.mashiverse.utils.helpers.formatUrl
+import com.mashiverse.utils.helpers.network.formatUrl
 import io.ktor.client.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import io.ktor.http.*
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import kotlin.time.Duration.Companion.milliseconds
 
 class IpfsApi(val client: HttpClient) {

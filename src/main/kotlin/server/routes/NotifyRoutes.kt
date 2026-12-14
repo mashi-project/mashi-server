@@ -8,8 +8,27 @@ import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.CancellationException
+import org.koin.ktor.ext.inject
 
 fun Application.notifyRoutes() {
+    val mashiBot by inject<MashiBot>()
+
+    suspend fun handleNotify(call: ApplicationCall, isRelease: Boolean) {
+        try {
+            val data = call.receive<NotifyDto>()
+            mashiBot.notify(data, isRelease)
+            call.respond(HttpStatusCode.OK)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            e.printStackTrace()
+            call.respond(
+                HttpStatusCode.InternalServerError,
+                mapOf("message" to (e.message ?: e::class.simpleName ?: "Unknown error"))
+            )
+        }
+    }
+
     routing {
         post("/api/mashi/release_notify") {
             handleNotify(call, isRelease = true)
@@ -22,25 +41,5 @@ fun Application.notifyRoutes() {
         options("/api/mashi/approval_notify") {
             handleNotify(call, isRelease = false)
         }
-    }
-}
-
-private suspend fun handleNotify(call: ApplicationCall, isRelease: Boolean) {
-    try {
-        val data = call.receive<NotifyDto>()
-        println(data)
-
-        // Direct call: no need for async/awaitAll around a single suspend function
-        MashiBot.getInstance().notify(data, isRelease)
-
-        call.respond(HttpStatusCode.OK)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        e.printStackTrace()
-        call.respond(
-            HttpStatusCode.InternalServerError,
-            mapOf("message" to (e.message ?: e::class.simpleName ?: "Unknown error"))
-        )
     }
 }

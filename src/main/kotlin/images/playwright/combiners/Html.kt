@@ -1,5 +1,7 @@
 ﻿package com.mashiverse.images.playwright.combiners
 
+import com.mashiverse.data.models.img.ImageArgs
+import com.mashiverse.utils.helpers.image.toMap
 import com.microsoft.playwright.Page
 
 private fun escapeAttr(s: String) = s
@@ -51,7 +53,7 @@ fun prepareHtml(
  */
 fun preparePage(
     page: Page,
-    evaluateArgs: Map<String, Int>
+    args: ImageArgs
 ) {
     page.evaluate(
         """
@@ -73,6 +75,6 @@ fun preparePage(
                 });
             });
         }
-        """.trimIndent(), evaluateArgs
+        """.trimIndent(), args.toMap()
     )
 }

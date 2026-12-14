@@ -1,23 +1,19 @@
 package com.mashiverse.server.routes
 
-import com.google.firebase.messaging.ApnsConfig
-import com.google.firebase.messaging.Aps
-import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.messaging.Message
-import com.google.firebase.messaging.Notification
+import com.google.firebase.messaging.*
 import com.mashiverse.app.db.daos.ImageDao
 import com.mashiverse.app.db.daos.UserDao
+import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.discord.MashiBot
-import com.mashiverse.images.helpers.SvgCorrector
-import com.mashiverse.images.helpers.convertToWebp
-import com.mashiverse.images.helpers.getImageType
-import com.mashiverse.data.models.types.DownloadType
-import images.services.ImageService
+import com.mashiverse.utils.helpers.converters.SvgConverter
+import com.mashiverse.utils.helpers.converters.convertToWebp
+import com.mashiverse.utils.helpers.image.getImageType
+import images.services.ImageBalancer
 import io.ktor.http.*
 import io.ktor.server.application.*
-import io.ktor.server.request.receive
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.coroutines.CoroutineScope
@@ -26,30 +22,21 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.koin.ktor.ext.inject
+import server.routes.models.WalletConnectRequest
 import java.util.concurrent.ConcurrentHashMap
 
 
-// Background scope for slow mashup generation (GIFs), independent of the HTTP request lifecycle
-private val generateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-
-// Tracks "wallet:type" jobs currently running so retries/duplicates are ignored
-private val inFlight = ConcurrentHashMap.newKeySet<String>()
-
-@Serializable
-data class WalletConnectRequest(
-    val address: String,
-    val params: Map<String, String> = emptyMap(),
-    val message: String? = null,
-    val signature: String? = null,
-)
-
 private val WALLET_REGEX = Regex("^0x[a-fA-F0-9]{40}$")
+private val generateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val inFlight =
+    ConcurrentHashMap.newKeySet<String>() // Tracks "wallet:type" jobs currently running so retries/duplicates are ignored
 
 fun Application.mashiRoutes() {
     val userDao by inject<UserDao>()
     val imageDao by inject<ImageDao>()
     val ipfsApi by inject<IpfsApi>()
-    val imageService by inject<ImageService>()
+    val imageBalancer by inject<ImageBalancer>()
+    val mashiBot by inject<MashiBot>()
 
     routing {
         post("/api/mashi/app/wallet/connect") {
@@ -63,10 +50,6 @@ fun Application.mashiRoutes() {
 
                 val userId = body.params["userId"]?.toLongOrNull()
                     ?: return@post call.respond(HttpStatusCode.BadRequest, "Missing or invalid userId")
-
-//                if (userDao.getWallet(userId) != null) {
-//                    return@post call.respond(HttpStatusCode.Conflict, "You already have wallet")
-//                }
 
                 if (userDao.isExist(wallet.lowercase())) {
                     return@post call.respond(HttpStatusCode.Conflict, "Wallet already taken")
@@ -115,7 +98,7 @@ fun Application.mashiRoutes() {
 
                             if (detectedType == ImageType.SVG) {
                                 try {
-                                    storageData = SvgCorrector.processSvg(data)
+                                    storageData = SvgConverter.processSvg(data)
                                 } catch (e: Exception) {
                                     System.err.println("Failed to process SVG for $imageId: ${e.message}")
                                 }
@@ -187,9 +170,9 @@ fun Application.mashiRoutes() {
                 generateScope.launch {
                     try {
                         if (discord) {
-                            MashiBot.getInstance().sendMashup(data = null, downloadType = type, wallet = walletId)
+                            mashiBot.sendMashup(data = null, downloadType = type, wallet = walletId)
                         } else {
-                            imageService.requestCompositeData(
+                            imageBalancer.requestCompositeData(
                                 wallet = walletId,
                                 downloadType = type
                             )

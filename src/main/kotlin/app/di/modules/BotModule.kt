@@ -19,7 +19,7 @@ val botModule = module {
         MashupCmds(
             kord = get(),
             userDao = get(),
-            imageService = get()
+            imageBalancer = get()
         )
     }
 
@@ -37,7 +37,7 @@ val botModule = module {
             ipfsApi = get(),
             userDao = get(),
             animService = get(),
-            imageService = get(),
+            imageBalancer = get(),
         )
     }
 }

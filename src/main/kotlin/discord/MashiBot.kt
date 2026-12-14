@@ -1,19 +1,13 @@
 ﻿package com.mashiverse.discord
 
 import com.mashiverse.app.db.daos.UserDao
-import com.mashiverse.configs.*
 import com.mashiverse.data.models.img.ImageRes
 import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.data.remote.dto.NotifyDto
-import com.mashiverse.discord.modules.*
+import com.mashiverse.discord.modules.getNotifyEmbed
 import com.mashiverse.services.AnimService
-import com.mashiverse.utils.config.constants.TEST_CHANNEL_ID
-import com.mashiverse.utils.configs.APPROVALS_CHANNEL_ID
-import com.mashiverse.utils.configs.APPROVALS_ROLE_ID
-import com.mashiverse.utils.configs.MASHUPS_CHANNEL_ID
-import com.mashiverse.utils.configs.RELEASES_CHANNEL_ID
-import com.mashiverse.utils.configs.RELEASES_ROLE_ID
+import com.mashiverse.utils.config.constants.*
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
@@ -27,7 +21,7 @@ import dev.kord.gateway.PrivilegedIntent
 import dev.kord.rest.builder.message.allowedMentions
 import dev.kord.rest.builder.message.embed
 import dev.kord.rest.request.KtorRequestException
-import images.services.ImageService
+import images.services.ImageBalancer
 import io.ktor.client.request.forms.*
 import io.ktor.utils.io.*
 import kotlinx.coroutines.CancellationException
@@ -43,9 +37,9 @@ class MashiBot(
     private val ipfsApi: IpfsApi,
     private val userDao: UserDao,
     private val animService: AnimService,
-    private val imageService: ImageService,
+    private val imageBalancer: ImageBalancer,
 ) {
-    fun start(){
+    fun start() {
         scope.launch {
             kord.login {
                 intents = Intents {
@@ -79,7 +73,7 @@ class MashiBot(
             val channelId = Snowflake(if (isRelease) RELEASES_CHANNEL_ID else APPROVALS_CHANNEL_ID)
             val channel = kord.getChannelOf<TextChannel>(channelId) ?: run {
                 reportToTestChannel("Notify: channel $channelId not found for ${data.docId}")
-                return
+                return@launch
             }
             val roleId = Snowflake(if (isRelease) RELEASES_ROLE_ID else APPROVALS_ROLE_ID)
 
@@ -158,11 +152,11 @@ class MashiBot(
     fun sendMashup(data: Pair<ByteArray, Long>?, downloadType: DownloadType, wallet: String) = scope.launch {
         try {
             val channelId = Snowflake(MASHUPS_CHANNEL_ID)
-            val channel = kord.getChannelOf<TextChannel>(channelId) ?: return
+            val channel = kord.getChannelOf<TextChannel>(channelId) ?: return@launch
 
-            val userIdLong = userDao.getIdByWallet(wallet) ?: return
+            val userIdLong = userDao.getIdByWallet(wallet) ?: return@launch
             val userId = Snowflake(userIdLong)
-            val user = kord.getUser(userId) ?: return
+            val user = kord.getUser(userId) ?: return@launch
 
             val ext = if (downloadType == DownloadType.PNG) ".png" else ".gif"
             val filename = "composite$ext"
@@ -185,7 +179,7 @@ class MashiBot(
             val resolutions = if (downloadType == DownloadType.PNG) {
                 listOf(ImageRes.NORMAL)
             } else {
-                listOf(ImageRes.NORMAL, ImageRes.SMALL, ImageRes.XS)
+                listOf(ImageRes.NORMAL, ImageRes.MEDIUM, ImageRes.SMALL)
             }
 
             var message: Message? = null
@@ -195,7 +189,7 @@ class MashiBot(
 
                 // Reuse the pre-generated data for the first attempt, generate the rest on demand
                 val payload = (if (index == 0) data else null)
-                    ?: imageService.requestCompositeData(
+                    ?: imageBalancer.requestCompositeData(
                         wallet = wallet,
                         downloadType = downloadType,
                         imageRes = res

@@ -2,29 +2,16 @@ package com.mashiverse.server.routes
 
 import com.mashiverse.app.db.daos.HistoryDao
 import com.mashiverse.data.models.types.ImageType
-import com.mashiverse.images.helpers.getImageType
+import com.mashiverse.server.routes.models.HistoryItemResponse
+import com.mashiverse.utils.helpers.image.getImageType
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import kotlinx.serialization.Serializable
 import org.koin.ktor.ext.inject
+import server.routes.models.HistoryPageResponse
 import java.util.*
-
-@Serializable
-data class HistoryItemResponse(
-    val id: String,
-    val wallet: String,
-    val imageUrl: String,
-    val timestamp: String,
-    val imageType: String,
-)
-
-@Serializable
-data class HistoryPageResponse(
-    val items: List<HistoryItemResponse>,
-    val hasNextPage: Boolean
-)
 
 
 fun Application.historyRoutes() {

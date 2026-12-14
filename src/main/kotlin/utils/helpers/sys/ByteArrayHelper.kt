@@ -1,4 +1,4 @@
-﻿package com.mashiverse.utils.helpers
+﻿package com.mashiverse.utils.helpers.sys
 
 fun ByteArray.indexOfSequence(sequence: ByteArray, startIndex: Int = 0): Int {
     if (sequence.isEmpty()) return -1

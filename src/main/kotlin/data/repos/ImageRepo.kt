@@ -1,32 +1,34 @@
 ﻿package com.mashiverse.data.repos
 
-import com.mashiverse.utils.configs.LAYER_ORDER
 import com.mashiverse.app.db.daos.ImageDao
-import com.mashiverse.data.models.*
+import com.mashiverse.data.models.composite.Composite
 import com.mashiverse.data.models.img.ImageDetails
 import com.mashiverse.data.models.img.ImageRes
 import com.mashiverse.data.models.mashup.Asset
 import com.mashiverse.data.models.mashup.Colors
 import com.mashiverse.data.models.mashup.Mashup
+import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.data.remote.apis.IpfsApi
-import com.mashiverse.images.helpers.*
 import com.mashiverse.images.playwright.combiners.AnimCombiner
 import com.mashiverse.images.playwright.combiners.CompositeCombiner
-import com.mashiverse.data.models.types.DownloadType
+import com.mashiverse.utils.helpers.converters.SvgConverter
+import com.mashiverse.utils.helpers.converters.convertToWebp
+import com.mashiverse.utils.helpers.image.getAssetOrder
+import com.mashiverse.utils.helpers.image.getImageType
+import com.mashiverse.utils.helpers.image.getMime
+import com.mashiverse.utils.helpers.image.replaceColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 
-class ImageRepo : KoinComponent {
-    private val animCombiner by inject<AnimCombiner>()
-    private val compositeCombiner by inject<CompositeCombiner>()
-    private val imageDao by inject<ImageDao>()
-    private val ipfsApi by inject<IpfsApi>()
-
+class ImageRepo(
+    private val animCombiner: AnimCombiner,
+    private val compositeCombiner: CompositeCombiner,
+    private val imageDao: ImageDao,
+    private val ipfsApi: IpfsApi
+) {
     suspend fun getAsset(asset: Asset, colors: Colors): ImageDetails {
         return withContext(Dispatchers.IO) {
             val name = asset.name.lowercase()
@@ -55,7 +57,7 @@ class ImageRepo : KoinComponent {
 
                     if (imageType == ImageType.SVG) {
                         try {
-                            storageData = SvgCorrector.processSvg(rawData)
+                            storageData = SvgConverter.processSvg(rawData)
                         } catch (e: Exception) {
                             System.err.println("❌ SVG correction failed for $url: ${e.message}")
                         }
@@ -74,8 +76,8 @@ class ImageRepo : KoinComponent {
                 }
 
                 if (imageType == ImageType.SVG) {
-                    data = replaceColors(
-                        data = data, body = colors.base, eyes = colors.eyes, hair = colors.hair
+                    data = data.replaceColors(
+                        body = colors.base, eyes = colors.eyes, hair = colors.hair
                     )
                 }
 
@@ -88,12 +90,12 @@ class ImageRepo : KoinComponent {
         }
     }
 
-    suspend fun getImageData(
+    suspend fun getComposite(
         mashup: Mashup,
         downloadType: DownloadType = DownloadType.PNG,
         wallet: String? = null,
         imageRes: ImageRes = ImageRes.NORMAL
-    ): Pair<ByteArray, Long>? = withContext(Dispatchers.IO) {
+    ): Composite? = withContext(Dispatchers.IO) {
         val assets = mashup.traits
         val colors = mashup.colors
 
@@ -105,9 +107,9 @@ class ImageRepo : KoinComponent {
         // Layers in draw order. Missing/failed layers are skipped. The (mime, bytes) pair is built
         // straight from the layer itself; the old lookup by comparing byte arrays was O(n²) and could
         // pick the wrong layer when two layers had identical bytes.
-        val traitsWithMime: List<Pair<String, ByteArray>> = LAYER_ORDER.mapNotNull { name ->
+        val traitsWithMime: List<Pair<String, ByteArray>> = getAssetOrder().mapNotNull { name ->
             val image = images.firstOrNull { it.name == name } ?: return@mapNotNull null
-            val mime = getMime(image.imageType) ?: return@mapNotNull null
+            val mime = getMime(image.imageType)
             val data = image.data ?: return@mapNotNull null
             mime to data
         }
@@ -117,12 +119,12 @@ class ImageRepo : KoinComponent {
         // 1. PNG: in-memory pipeline, zero disk writes
         if (downloadType == DownloadType.PNG) {
             val bytes = compositeCombiner.generateComposite(traitsWithMime, wallet = wallet)
-            return@withContext Pair(bytes, bytes.size.toLong())
+            return@withContext Composite(bytes = bytes, length = bytes.size.toLong())
         }
 
         // 2. GIF: the combiner takes the raw layers, manages its own temp files and returns the bytes.
         val bytes = animCombiner.generateAnim(traitsWithMime, wallet = wallet, imageRes = imageRes)
-        Pair(bytes, bytes.size.toLong())
+        Composite(bytes = bytes, length = bytes.size.toLong())
     }
 
     /**
@@ -132,6 +134,6 @@ class ImageRepo : KoinComponent {
         mashup: Mashup,
         downloadType: DownloadType = DownloadType.PNG,
     ): ByteArray? {
-        return getImageData(mashup, downloadType, imageRes = ImageRes.XS)?.first
+        return getComposite(mashup, downloadType, imageRes = ImageRes.MEDIUM)?.bytes
     }
 }

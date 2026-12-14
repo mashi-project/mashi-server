@@ -6,8 +6,9 @@ import com.mashiverse.data.models.mashup.Mashup
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.data.remote.dto.NotifyDto
 import com.mashiverse.data.repos.ImageRepo
-import com.mashiverse.utils.helpers.isImageAnimated
+import com.mashiverse.utils.helpers.image.isImageAnimated
 import com.mashiverse.data.models.types.DownloadType
+import com.mashiverse.utils.config.constants.MAX_REQUESTS
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -17,12 +18,11 @@ import kotlinx.coroutines.sync.withPermit
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
-class AnimService : KoinComponent {
-    private val ipfsApi by inject<IpfsApi>()
-    private val imageRepo by inject<ImageRepo>()
-
-    // Limits parallel gateway requests so we don't get throttled
-    private val ipfsSemaphore = Semaphore(4)
+class AnimService(
+    private val ipfsApi: IpfsApi,
+    private val imageRepo: ImageRepo
+) {
+    private val ipfsSemaphore = Semaphore(MAX_REQUESTS)
 
     private fun getAssets(notifyDto: NotifyDto): List<Asset> {
         return with(notifyDto.assets) {
@@ -46,7 +46,6 @@ class AnimService : KoinComponent {
 
     suspend fun checkIfAnyAnimated(notifyDto: NotifyDto): Boolean {
         return try {
-            // Several traits share the same CID, so fetch each unique image only once
             val assets: List<Asset> = getAssets(notifyDto).distinctBy { it.image }
             if (assets.isEmpty()) return false
 

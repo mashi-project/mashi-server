@@ -1,14 +1,13 @@
-﻿package com.mashiverse.images.helpers
+﻿package com.mashiverse.utils.helpers.converters
 
 import com.mashiverse.data.models.types.ImageType
+import com.mashiverse.utils.config.constants.CONVERT_TIMEOUT_SEC
+import com.mashiverse.utils.config.constants.MAX_HEIGHT
+import com.mashiverse.utils.config.constants.MAX_WIDTH
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
-
-private const val MAX_WIDTH = 828
-private const val MAX_HEIGHT = 1104
-private const val CONVERT_TIMEOUT_SEC = 120L
 
 /**
  * Pillow does the conversion. It sniffs the format from the bytes itself (PNG, APNG, GIF, WebP,

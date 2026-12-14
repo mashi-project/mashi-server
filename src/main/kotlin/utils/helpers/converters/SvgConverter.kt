@@ -1,4 +1,4 @@
-﻿package com.mashiverse.images.helpers
+﻿package com.mashiverse.utils.helpers.converters
 
 import nu.pattern.OpenCV
 import org.opencv.core.Core
@@ -17,7 +17,7 @@ import javax.xml.transform.TransformerFactory
 import javax.xml.transform.dom.DOMSource
 import javax.xml.transform.stream.StreamResult
 
-object SvgCorrector {
+object SvgConverter {
 
     init {
         OpenCV.loadLocally()

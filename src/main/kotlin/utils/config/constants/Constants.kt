@@ -1,6 +1,6 @@
 package com.mashiverse.utils.config.constants
 
-import com.mashiverse.utils.helpers.getEnv
+import com.mashiverse.utils.helpers.sys.getEnv
 
 
 // Discord
@@ -41,3 +41,12 @@ const val GIFSICLE_OPTIMIZE_LEVEL = "-O3"
 
 const val BACK_KEY_HEX = "111214"
 const val BACK_KEY_SIMILARITY = "0.0001"
+
+// Converters
+const val MAX_WIDTH = DEFAULT_IMG_WIDTH * 1.5
+const val MAX_HEIGHT = DEFAULT_IMG_HEIGHT * 1.5
+
+const val CONVERT_TIMEOUT_SEC = 120L
+
+// Network
+const val MAX_REQUESTS = 4

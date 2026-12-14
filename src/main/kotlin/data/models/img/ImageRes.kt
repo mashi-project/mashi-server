@@ -1,6 +1,6 @@
 package com.mashiverse.data.models.img
 
-import com.mashiverse.utils.helpers.getScaledArgs
+import com.mashiverse.utils.helpers.image.getScaledArgs
 
 enum class ImageRes(val args: ImageArgs) {
     NORMAL(getScaledArgs(1.5F)),

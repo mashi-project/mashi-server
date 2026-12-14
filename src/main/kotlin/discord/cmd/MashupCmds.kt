@@ -20,12 +20,11 @@ import dev.kord.core.on
 import dev.kord.rest.builder.interaction.string
 import dev.kord.rest.builder.message.embed
 import dev.kord.rest.request.KtorRequestException
-import images.services.ImageService
+import images.services.ImageBalancer
 import io.ktor.client.request.forms.*
 import io.ktor.utils.io.*
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
 import kotlin.random.Random
 
 // 24.5 MB
@@ -33,7 +32,7 @@ import kotlin.random.Random
 class MashupCmds(
     private val kord: Kord,
     private val userDao: UserDao,
-    private val imageService: ImageService
+    private val imageBalancer: ImageBalancer
 ) {
 
     init {
@@ -145,7 +144,7 @@ class MashupCmds(
             for ((index, res) in resolutions.withIndex()) {
                 val isLast = index == resolutions.lastIndex
 
-                val (bytes, size) = imageService.requestCompositeData(
+                val (bytes, size) = imageBalancer.requestCompositeData(
                     wallet,
                     downloadType = downloadType,
                     imageRes = res
@@ -180,7 +179,7 @@ class MashupCmds(
 
                 // Still too large at the smallest resolution -> hand out a download link.
                 413 -> try {
-                    val mashup = imageService.requestCompositeData(
+                    val mashup = imageBalancer.requestCompositeData(
                         userDao.getWallet(userId) ?: throw IllegalStateException("Wallet disappeared"),
                         downloadType = downloadType,
                         imageRes = ImageRes.SMALL
