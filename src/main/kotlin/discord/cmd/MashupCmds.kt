@@ -144,7 +144,7 @@ class MashupCmds(
             for ((index, res) in resolutions.withIndex()) {
                 val isLast = index == resolutions.lastIndex
 
-                val (bytes, size) = imageBalancer.requestCompositeData(
+                val (bytes, size) = imageBalancer.queueComposite(
                     wallet,
                     downloadType = downloadType,
                     imageRes = res
@@ -179,7 +179,7 @@ class MashupCmds(
 
                 // Still too large at the smallest resolution -> hand out a download link.
                 413 -> try {
-                    val mashup = imageBalancer.requestCompositeData(
+                    val mashup = imageBalancer.queueComposite(
                         userDao.getWallet(userId) ?: throw IllegalStateException("Wallet disappeared"),
                         downloadType = downloadType,
                         imageRes = ImageRes.SMALL

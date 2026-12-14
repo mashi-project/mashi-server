@@ -36,7 +36,7 @@ val botModule = module {
             scope = get(named("botScope")),
             ipfsApi = get(),
             userDao = get(),
-            animService = get(),
+            animDetector = get(),
             imageBalancer = get(),
         )
     }

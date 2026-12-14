@@ -5,5 +5,12 @@ import org.koin.dsl.module
 
 val repoModule = module {
 
-    single<ImageRepo> { ImageRepo() }
+    single<ImageRepo> {
+        ImageRepo(
+            get(),
+            get(),
+            get(),
+            get()
+        )
+    }
 }

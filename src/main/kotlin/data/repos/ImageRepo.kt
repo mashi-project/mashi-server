@@ -10,8 +10,8 @@ import com.mashiverse.data.models.mashup.Mashup
 import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.data.remote.apis.IpfsApi
-import com.mashiverse.images.playwright.combiners.AnimCombiner
-import com.mashiverse.images.playwright.combiners.CompositeCombiner
+import com.mashiverse.images.playwright.combiners.GifCombiner
+import com.mashiverse.images.playwright.combiners.PngCombiner
 import com.mashiverse.utils.helpers.converters.SvgConverter
 import com.mashiverse.utils.helpers.converters.convertToWebp
 import com.mashiverse.utils.helpers.image.getAssetOrder
@@ -24,8 +24,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 
 class ImageRepo(
-    private val animCombiner: AnimCombiner,
-    private val compositeCombiner: CompositeCombiner,
+    private val gifCombiner: GifCombiner,
+    private val pngCombiner: PngCombiner,
     private val imageDao: ImageDao,
     private val ipfsApi: IpfsApi
 ) {
@@ -118,12 +118,12 @@ class ImageRepo(
 
         // 1. PNG: in-memory pipeline, zero disk writes
         if (downloadType == DownloadType.PNG) {
-            val bytes = compositeCombiner.generateComposite(traitsWithMime, wallet = wallet)
+            val bytes = pngCombiner.generateComposite(traitsWithMime, wallet = wallet)
             return@withContext Composite(bytes = bytes, length = bytes.size.toLong())
         }
 
         // 2. GIF: the combiner takes the raw layers, manages its own temp files and returns the bytes.
-        val bytes = animCombiner.generateAnim(traitsWithMime, wallet = wallet, imageRes = imageRes)
+        val bytes = gifCombiner.generateAnim(traitsWithMime, wallet = wallet, imageRes = imageRes)
         Composite(bytes = bytes, length = bytes.size.toLong())
     }
 

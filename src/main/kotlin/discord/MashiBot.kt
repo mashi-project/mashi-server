@@ -6,8 +6,9 @@ import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.data.remote.dto.NotifyDto
 import com.mashiverse.discord.modules.getNotifyEmbed
-import com.mashiverse.services.AnimService
+import com.mashiverse.services.AnimDetector
 import com.mashiverse.utils.config.constants.*
+import com.mashiverse.utils.helpers.network.formatUrl
 import dev.kord.common.Color
 import dev.kord.common.entity.Snowflake
 import dev.kord.core.Kord
@@ -36,7 +37,7 @@ class MashiBot(
     private val scope: CoroutineScope,
     private val ipfsApi: IpfsApi,
     private val userDao: UserDao,
-    private val animService: AnimService,
+    private val animDetector: AnimDetector,
     private val imageBalancer: ImageBalancer,
 ) {
     fun start() {
@@ -50,13 +51,6 @@ class MashiBot(
             }
         }
     }
-
-    /** Converts ipfs://CID/path into a public gateway URL. */
-    private fun ipfsToGatewayUrl(
-        ipfsUrl: String,
-        gateway: String = "https://round-peach-hippopotamus.myfilebase.com/ipfs/"
-    ): String =
-        gateway + ipfsUrl.removePrefix("ipfs://")
 
     private suspend fun reportToTestChannel(message: String) {
         try {
@@ -82,10 +76,10 @@ class MashiBot(
             var fileName = "embed_image.png"
 
             try {
-                val isAnyAnimated = animService.checkIfAnyAnimated(data)
+                val isAnyAnimated = animDetector.isAnimated(data)
 
                 if (isAnyAnimated) {
-                    bytes = animService.generateAnim(data)
+                    bytes = imageBalancer.queueAnim(data)
                     fileName = "embed_image.gif"
                 }
 
@@ -130,7 +124,7 @@ class MashiBot(
                     image = if (imageBytes != null) {
                         "attachment://$fileName"
                     } else {
-                        ipfsToGatewayUrl(data.assets.composite)
+                        data.assets.composite.formatUrl()
                     }
                     footer = builtEmbed.footer
                     fields = builtEmbed.fields
@@ -149,7 +143,7 @@ class MashiBot(
         }
     }
 
-    fun sendMashup(data: Pair<ByteArray, Long>?, downloadType: DownloadType, wallet: String) = scope.launch {
+    fun sendMashup(downloadType: DownloadType, wallet: String) = scope.launch {
         try {
             val channelId = Snowflake(MASHUPS_CHANNEL_ID)
             val channel = kord.getChannelOf<TextChannel>(channelId) ?: return@launch
@@ -188,15 +182,15 @@ class MashiBot(
                 val isLast = index == resolutions.lastIndex
 
                 // Reuse the pre-generated data for the first attempt, generate the rest on demand
-                val payload = (if (index == 0) data else null)
-                    ?: imageBalancer.requestCompositeData(
+                val payload = imageBalancer.queueComposite(
                         wallet = wallet,
                         downloadType = downloadType,
                         imageRes = res
                     )
                     ?: throw IllegalStateException("Failed to generate $res composite image data")
 
-                val (bytes, size) = payload
+                val bytes = payload.bytes
+                val size = payload.length
 
                 // Too big -> next resolution (unless it's the last one)
                 if (size > MAX_UPLOAD_BYTES && !isLast) continue

@@ -29,7 +29,7 @@ const val DEFAULT_IMG_HEIGHT = 736
 const val DEFAULT_TRAIT_WIDTH = 380
 const val DEFAULT_TRAIT_HEIGHT = 600
 
-const val PLAYBACK_FPS = 15
+const val PLAYBACK_FPS = 15.0
 const val MIN_DURATION_SEC = 5.0
 const val MAX_UPLOAD_BYTES = (24.5 * 1024 * 1024).toLong()
 
@@ -43,8 +43,8 @@ const val BACK_KEY_HEX = "111214"
 const val BACK_KEY_SIMILARITY = "0.0001"
 
 // Converters
-const val MAX_WIDTH = DEFAULT_IMG_WIDTH * 1.5
-const val MAX_HEIGHT = DEFAULT_IMG_HEIGHT * 1.5
+const val MAX_WIDTH = (DEFAULT_IMG_WIDTH * 1.5).toInt()
+const val MAX_HEIGHT = (DEFAULT_IMG_HEIGHT * 1.5).toInt()
 
 const val CONVERT_TIMEOUT_SEC = 120L
 

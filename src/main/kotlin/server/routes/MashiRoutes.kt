@@ -7,6 +7,7 @@ import com.mashiverse.data.models.types.DownloadType
 import com.mashiverse.data.models.types.ImageType
 import com.mashiverse.data.remote.apis.IpfsApi
 import com.mashiverse.discord.MashiBot
+import com.mashiverse.server.routes.models.WalletConnectRequest
 import com.mashiverse.utils.helpers.converters.SvgConverter
 import com.mashiverse.utils.helpers.converters.convertToWebp
 import com.mashiverse.utils.helpers.image.getImageType
@@ -20,9 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import org.koin.ktor.ext.inject
-import server.routes.models.WalletConnectRequest
 import java.util.concurrent.ConcurrentHashMap
 
 
@@ -170,9 +169,9 @@ fun Application.mashiRoutes() {
                 generateScope.launch {
                     try {
                         if (discord) {
-                            mashiBot.sendMashup(data = null, downloadType = type, wallet = walletId)
+                            mashiBot.sendMashup(downloadType = type, wallet = walletId)
                         } else {
-                            imageBalancer.requestCompositeData(
+                            imageBalancer.queueComposite(
                                 wallet = walletId,
                                 downloadType = type
                             )

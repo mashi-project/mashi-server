@@ -23,7 +23,7 @@ import java.util.*
 import kotlin.io.path.absolutePathString
 import kotlin.math.roundToInt
 
-class AnimCombiner : KoinComponent {
+class GifCombiner(private val historyDao: HistoryDao) {
 
     companion object {
         private const val ORIGIN = "http://localhost"
@@ -124,7 +124,6 @@ class AnimCombiner : KoinComponent {
      */
     private class Run(val frameIndex: Int, val count: Int)
 
-    private val historyDao by inject<HistoryDao>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**

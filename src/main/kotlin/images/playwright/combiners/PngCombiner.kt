@@ -1,9 +1,10 @@
 ﻿package com.mashiverse.images.playwright.combiners
 
-import com.mashiverse.utils.configs.PNG_HEIGHT
-import com.mashiverse.utils.configs.PNG_WIDTH
 import com.mashiverse.app.db.daos.HistoryDao
+import com.mashiverse.data.models.img.ImageRes
 import com.mashiverse.images.playwright.PlaywrightPool
+import com.mashiverse.utils.config.constants.MAX_HEIGHT
+import com.mashiverse.utils.config.constants.MAX_WIDTH
 import com.microsoft.playwright.Browser
 import com.microsoft.playwright.Page
 import com.microsoft.playwright.Route
@@ -14,11 +15,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import org.koin.core.component.KoinComponent
-import org.koin.core.component.inject
 import java.net.URI
 
-class CompositeCombiner : KoinComponent {
+class PngCombiner(private val historyDao: HistoryDao) {
 
     private companion object {
         const val ORIGIN = "http://localhost"
@@ -79,7 +78,6 @@ class CompositeCombiner : KoinComponent {
         """
     }
 
-    private val historyDao by inject<HistoryDao>()
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     suspend fun generateComposite(
@@ -94,8 +92,8 @@ class CompositeCombiner : KoinComponent {
 
         val htmlContent = prepareHtml(
             urls = imageUrls,
-            width = PNG_WIDTH,
-            height = PNG_HEIGHT,
+            width = MAX_WIDTH,
+            height = MAX_HEIGHT,
             isTransparent = true
         )
 
@@ -103,7 +101,7 @@ class CompositeCombiner : KoinComponent {
 
             val context = browser.newContext(
                 Browser.NewContextOptions()
-                    .setViewportSize(ViewportSize(PNG_WIDTH, PNG_HEIGHT))
+                    .setViewportSize(ViewportSize(MAX_WIDTH, MAX_HEIGHT))
                     .setDeviceScaleFactor(1.0)
             )
 
@@ -146,7 +144,7 @@ class CompositeCombiner : KoinComponent {
                 val brokenBefore = (page.evaluate(DECODE_JS) as Number).toInt()
                 check(brokenBefore == 0) { "$brokenBefore image(s) failed to load" }
 
-                preparePage(page, getPngArgs())
+                preparePage(page, ImageRes.NORMAL.args)
 
                 val brokenAfter = (page.evaluate(FINALIZE_JS) as Number).toInt()
                 check(brokenAfter == 0) { "$brokenAfter image(s) failed to load after preparePage" }
